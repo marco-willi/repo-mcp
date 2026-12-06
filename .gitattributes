@@ -1,0 +1,9 @@
+# Keep shell scripts and container files LF-only: they are executed inside the
+# Linux dev container, where CRLF breaks the shebang (relevant on Windows hosts).
+* text=auto eol=lf
+*.sh text eol=lf
+Makefile text eol=lf
+Dockerfile text eol=lf
+*.png binary
+*.jpg binary
+*.pt binary

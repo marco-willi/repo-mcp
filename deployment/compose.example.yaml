@@ -1,0 +1,60 @@
+# repo-mcp as a hardened sidecar, plus an optional OpenAI Secure MCP Tunnel client.
+#
+# Copy to the project (or a deployment directory) as compose.yaml, adjust the mounts, then run
+# on the Docker host (not inside a devcontainer):
+#   docker compose up -d --build repo-mcp                     # server only
+#   docker compose --profile tunnel up -d --build             # server + tunnel
+#   docker compose --profile tunnel run --rm tunnel doctor --explain
+# One compose project per repository: use a distinct project name, config and tunnel for each.
+name: example-repo-mcp
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  pids_limit: 256
+
+services:
+  repo-mcp:
+    <<: *hardening
+    build:
+      context: ..                 # the repo-mcp source checkout
+      dockerfile: deployment/Dockerfile
+    image: repo-mcp:local
+    tmpfs: ["/tmp:size=64m"]
+    mem_limit: 1g
+    volumes:
+      # Read-only: the project and the config. Mount only approved roots.
+      # Linux/WSL2 path:   /home/me/src/project:/repo:ro
+      # Windows path:      C:/Users/me/src/project:/repo:ro   (Docker Desktop)
+      # Named volume:      project-src:/repo:ro               (declare it under 'volumes:' below)
+      - ${PROJECT_DIR:?set PROJECT_DIR to the repository to expose}:/repo:ro
+      - ./repo-mcp.sidecar.yaml:/config/repo-mcp.yaml:ro
+      # - /path/to/results:/data/results:ro
+      # Only if reviews.enabled: the single writable mount (needs requests/ and reviews/
+      # subdirectories writable by uid 10001, or pre-created).
+      # - /path/to/reviews-inbox:/reviews:rw
+    # No published port. To use a local MCP inspector, publish on loopback only:
+    # ports: ["127.0.0.1:18000:8000"]
+
+  tunnel:
+    <<: *hardening
+    profiles: [tunnel]
+    build: ./tunnel
+    image: repo-mcp-tunnel-client:local
+    depends_on:
+      repo-mcp:
+        condition: service_healthy
+    environment:
+      # tunnel-client's own variable names; values come from an untracked .env or secret store.
+      CONTROL_PLANE_API_KEY: ${CONTROL_PLANE_API_KEY:-}
+      CONTROL_PLANE_TUNNEL_ID: ${CONTROL_PLANE_TUNNEL_ID:-}
+      MCP_SERVER_URL: http://repo-mcp:8000/mcp
+    tmpfs: ["/tmp:size=16m", "/home/tunnel:size=16m,uid=10002,gid=10002"]
+    mem_limit: 256m
+    # No ports: the tunnel client only makes outbound HTTPS calls.
+
+# volumes:
+#   project-src:
+#     external: true   # reuse an existing named volume; must live on the same Docker engine

@@ -1,0 +1,34 @@
+# Example repo-mcp configuration. Relative paths resolve against this file's directory.
+name: Demo Repository
+description: Synthetic demo project for trying out repo-mcp
+repository:
+  root: demo-repository
+  respect_gitignore: true
+  exclude:
+    - '**/private/**'
+    - '**/checkpoints/**'
+additional_roots: []
+# additional_roots:
+#   - name: results
+#     path: /mnt/results
+#     exclude: ['**/raw/**']
+tools:
+  filesystem: true
+  text_search: true
+  git: true          # silently disabled when 'repository.root' is not a git work tree
+extensions:
+  - extension.py     # local file, function 'register_tools'; or 'my_package.mcp_tools[:func]'
+limits:
+  max_file_bytes: 524288
+  max_response_bytes: 131072
+  max_results: 100
+  max_tree_depth: 4
+  timeout_seconds: 10
+# Opt-in review inbox (the only write capability); see README "Feedback loop: review inbox".
+reviews:
+  enabled: false
+  # inbox: ../reviews-inbox
+server:
+  host: 127.0.0.1
+  port: 8000
+  path: /mcp

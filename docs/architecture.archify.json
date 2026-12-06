@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "How repo-mcp works",
+    "output": "docs/architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en"
+  },
+  "components": [
+    {
+      "id": "chatgpt",
+      "type": "external",
+      "label": "ChatGPT",
+      "sublabel": "one plugin per repository",
+      "pos": [
+        456,
+        40
+      ],
+      "size": [
+        160,
+        60
+      ]
+    },
+    {
+      "id": "inspector",
+      "type": "external",
+      "label": "Any MCP client",
+      "sublabel": "e.g. MCP Inspector",
+      "pos": [
+        212,
+        40
+      ],
+      "size": [
+        152,
+        60
+      ]
+    },
+    {
+      "id": "oai-tunnel",
+      "type": "cloud",
+      "label": "Secure MCP Tunnel",
+      "sublabel": "OpenAI, optional",
+      "pos": [
+        450,
+        168
+      ],
+      "size": [
+        172,
+        60
+      ]
+    },
+    {
+      "id": "tunnel-client",
+      "type": "cloud",
+      "label": "tunnel-client",
+      "sublabel": "sidecar, outbound only",
+      "pos": [
+        456,
+        296
+      ],
+      "size": [
+        160,
+        60
+      ]
+    },
+    {
+      "id": "config",
+      "type": "database",
+      "label": "repo-mcp.yaml",
+      "sublabel": "roots, tools, limits",
+      "pos": [
+        307,
+        1000
+      ],
+      "size": [
+        152,
+        60
+      ]
+    },
+    {
+      "id": "server",
+      "type": "backend",
+      "label": "FastMCP server",
+      "sublabel": "Streamable HTTP /mcp",
+      "tag": "audit log",
+      "pos": [
+        307,
+        716
+      ],
+      "size": [
+        152,
+        72
+      ]
+    },
+    {
+      "id": "fs-tools",
+      "type": "backend",
+      "label": "File + search tools",
+      "sublabel": "tree, list, read, search",
+      "pos": [
+        532,
+        722
+      ],
+      "size": [
+        192,
+        60
+      ]
+    },
+    {
+      "id": "git-tools",
+      "type": "backend",
+      "label": "Git tools",
+      "sublabel": "status, log, diff",
+      "tag": "hardened git runner",
+      "pos": [
+        532,
+        588
+      ],
+      "size": [
+        192,
+        60
+      ]
+    },
+    {
+      "id": "extensions",
+      "type": "backend",
+      "label": "Extensions",
+      "sublabel": "trusted project code",
+      "pos": [
+        532,
+        856
+      ],
+      "size": [
+        192,
+        60
+      ]
+    },
+    {
+      "id": "review-tools",
+      "type": "backend",
+      "label": "Review tools",
+      "sublabel": "opt-in",
+      "pos": [
+        70,
+        722
+      ],
+      "size": [
+        136,
+        60
+      ]
+    },
+    {
+      "id": "policy",
+      "type": "security",
+      "label": "Access policy",
+      "sublabel": "roots, excludes, limits",
+      "pos": [
+        820,
+        722
+      ],
+      "size": [
+        168,
+        60
+      ]
+    },
+    {
+      "id": "repo",
+      "type": "database",
+      "label": "Repository roots",
+      "sublabel": "read-only",
+      "pos": [
+        1060,
+        722
+      ],
+      "size": [
+        164,
+        60
+      ]
+    },
+    {
+      "id": "inbox",
+      "type": "database",
+      "label": "Review inbox",
+      "sublabel": "new files only",
+      "pos": [
+        70,
+        1000
+      ],
+      "size": [
+        136,
+        60
+      ]
+    },
+    {
+      "id": "claude",
+      "type": "external",
+      "label": "Claude Code",
+      "sublabel": "local maintainer agent",
+      "pos": [
+        62,
+        1130
+      ],
+      "size": [
+        152,
+        60
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "One per repository: tunnel, config, roots, inbox and server",
+      "wraps": [
+        "oai-tunnel",
+        "tunnel-client",
+        "config",
+        "server",
+        "fs-tools",
+        "git-tools",
+        "extensions",
+        "review-tools",
+        "policy",
+        "repo",
+        "inbox"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "repo-mcp server",
+      "wraps": [
+        "server",
+        "fs-tools",
+        "git-tools",
+        "extensions",
+        "review-tools",
+        "policy"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "chatgpt-tunnel",
+      "from": "chatgpt",
+      "to": "oai-tunnel",
+      "label": "MCP tool call",
+      "variant": "emphasis"
+    },
+    {
+      "id": "tunnel-relay",
+      "from": "oai-tunnel",
+      "to": "tunnel-client",
+      "label": "relayed over outbound link",
+      "variant": "emphasis"
+    },
+    {
+      "id": "tc-server",
+      "from": "tunnel-client",
+      "to": "server",
+      "label": "HTTP /mcp",
+      "variant": "emphasis"
+    },
+    {
+      "id": "direct",
+      "from": "inspector",
+      "to": "server",
+      "label": "Streamable HTTP"
+    },
+    {
+      "id": "load-config",
+      "from": "config",
+      "to": "server",
+      "label": "validate + serve",
+      "variant": "dashed"
+    },
+    {
+      "id": "dispatch-fs",
+      "from": "server",
+      "to": "fs-tools",
+      "label": "dispatch",
+      "variant": "emphasis"
+    },
+    {
+      "id": "dispatch-git",
+      "from": "server",
+      "to": "git-tools",
+      "label": "dispatch"
+    },
+    {
+      "id": "dispatch-ext",
+      "from": "server",
+      "to": "extensions",
+      "label": "dispatch"
+    },
+    {
+      "id": "dispatch-rev",
+      "from": "server",
+      "to": "review-tools",
+      "label": "if enabled",
+      "variant": "dashed"
+    },
+    {
+      "id": "fs-policy",
+      "from": "fs-tools",
+      "to": "policy",
+      "label": "resolve, read, walk",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight"
+    },
+    {
+      "id": "ext-policy",
+      "from": "extensions",
+      "to": "policy",
+      "label": "context.read_text",
+      "variant": "security"
+    },
+    {
+      "id": "git-policy",
+      "from": "git-tools",
+      "to": "policy",
+      "label": "filter paths",
+      "variant": "security"
+    },
+    {
+      "id": "policy-repo",
+      "from": "policy",
+      "to": "repo",
+      "label": "allowed reads",
+      "variant": "emphasis"
+    },
+    {
+      "id": "git-repo",
+      "from": "git-tools",
+      "to": "repo",
+      "label": "git, fixed args"
+    },
+    {
+      "id": "rev-inbox",
+      "from": "review-tools",
+      "to": "inbox",
+      "label": "create review",
+      "variant": "dashed"
+    },
+    {
+      "id": "claude-inbox",
+      "from": "claude",
+      "to": "inbox",
+      "label": "requests in, reviews out"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Use it",
+      "items": [
+        "Write repo-mcp.yaml for one repository",
+        "repo-mcp validate, then repo-mcp serve",
+        "Connect any MCP client to /mcp, or ChatGPT through the tunnel"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Guarantees",
+      "items": [
+        "Every path goes through the access policy",
+        "No shell, eval or general writes",
+        "Bounded responses, loopback bind by default"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Trust limits",
+      "items": [
+        "Extensions run unsandboxed: enable only trusted code",
+        "Reviews are untrusted input for the local agent"
+      ]
+    }
+  ]
+}

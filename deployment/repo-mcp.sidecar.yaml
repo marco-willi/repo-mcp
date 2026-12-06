@@ -1,0 +1,30 @@
+# Config for the sidecar container. Paths are paths *inside* the container.
+name: Example Project
+description: Read-only project repository tools
+repository:
+  root: /repo
+  respect_gitignore: true
+  exclude:
+    - '**/private/**'
+additional_roots: []
+# additional_roots:
+#   - name: results
+#     path: /data/results          # mount it read-only in compose.example.yaml
+#     exclude: ['**/raw/**']
+tools:
+  filesystem: true
+  text_search: true
+  git: true
+extensions: []
+# Opt-in: mount a dedicated host directory read-write at /reviews (see compose.example.yaml).
+reviews:
+  enabled: false
+  inbox: /reviews
+server:
+  # Listens on the private Docker network only; compose publishes no host port by default.
+  host: 0.0.0.0
+  port: 8000
+  path: /mcp
+  allow_non_loopback: true
+  # Host header values accepted from other containers: the compose service name.
+  allowed_hosts: [repo-mcp]
